@@ -15,6 +15,8 @@
             font-family: 'Prompt', 'Inter', sans-serif;
             user-select: none;
             overflow: hidden;
+            height: 100dvh;
+            touch-action: none;
         }
         .floor-grid {
             background-color: #f4f4f5;
@@ -56,72 +58,83 @@
             transform: scale(1.25);
             background: #fbbf24;
         }
+        #inspector-drawer {
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+        }
+        #inspector-drawer.drawer-closed {
+            transform: translateY(105%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        @media (min-width: 1024px) {
+            #inspector-drawer.drawer-closed {
+                transform: translateX(105%);
+            }
+        }
     </style>
 </head>
-<body class="bg-zinc-950 text-zinc-100 h-screen flex flex-col viewer-mode">
+<body class="bg-zinc-950 text-zinc-100 h-[100dvh] w-screen flex flex-col viewer-mode overflow-hidden">
 
     <!-- ==================== HEADER BAR ==================== -->
-    <header class="bg-zinc-900 border-b border-amber-500/30 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 z-30 shadow-lg">
-        <div class="flex items-center gap-2.5">
-            <div>
-                <div class="flex items-center gap-2">
-                    <h1 id="event-title-display" class="font-bold text-sm sm:text-base text-amber-400 tracking-wide">Medsci meeting 2026</h1>
-                    <span id="mode-badge" class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700">
-                        <i class="fa-solid fa-eye mr-1 text-amber-400"></i>โหมดผู้ร่วมงาน
+    <header class="bg-zinc-900 border-b border-amber-500/30 px-2.5 sm:px-3 py-2 flex items-center justify-between gap-2 z-30 shadow-lg shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <h1 id="event-title-display" class="font-bold text-xs sm:text-base text-amber-400 tracking-wide truncate">Medsci meeting 2026</h1>
+                    <span id="mode-badge" class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700 shrink-0">
+                        <i class="fa-solid fa-eye mr-1 text-amber-400"></i>ผู้ร่วมงาน
                     </span>
-                    <span id="sync-status" class="px-2 py-0.5 text-[10px] rounded-full bg-zinc-800/80 text-zinc-400 border border-zinc-700/80 hidden sm:inline-flex items-center gap-1">
+                    <span id="sync-status" class="px-2 py-0.5 text-[10px] rounded-full bg-zinc-800/80 text-zinc-400 border border-zinc-700/80 hidden md:inline-flex items-center gap-1 shrink-0">
                         <i class="fa-solid fa-cloud text-amber-400"></i> พร้อมใช้งาน
                     </span>
                 </div>
-                <p class="text-[11px] text-zinc-400 hidden sm:block">ค้นหาชื่อเพื่อดูตำแหน่งโต๊ะและหมายเลขที่นั่งของคุณ</p>
             </div>
         </div>
 
         <!-- Toolbar Controls -->
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <button onclick="openTableModal()" class="admin-only flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-zinc-950 font-semibold text-xs shadow transition">
+        <div class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+            <button onclick="openTableModal()" class="admin-only flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-zinc-950 font-semibold text-xs shadow transition shrink-0">
                 <i class="fa-solid fa-plus"></i>
-                <span>เพิ่มโต๊ะจีน</span>
+                <span class="hidden sm:inline">เพิ่มโต๊ะจีน</span>
             </button>
 
-            <button onclick="addLandmarkMenu()" class="admin-only flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium transition">
+            <button onclick="addLandmarkMenu()" class="admin-only flex items-center gap-1 px-2 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium transition shrink-0" title="เพิ่มจุดสำคัญ">
                 <i class="fa-solid fa-archway text-amber-400"></i>
-                <span>จุดสำคัญ</span>
+                <span class="hidden md:inline">จุดสำคัญ</span>
             </button>
 
-            <button id="toggle-draw-btn" onclick="toggleDrawToolbar()" class="admin-only flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium transition">
+            <button id="toggle-draw-btn" onclick="toggleDrawToolbar()" class="admin-only flex items-center gap-1 px-2 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium transition shrink-0" title="วาดรูปทรง/เส้น">
                 <i class="fa-solid fa-shapes text-amber-400"></i>
-                <span>วาดรูปทรง/เส้น</span>
+                <span class="hidden md:inline">วาดรูปทรง/เส้น</span>
             </button>
 
-            <button onclick="openTextModal()" class="admin-only flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium transition">
+            <button onclick="openTextModal()" class="admin-only flex items-center gap-1 px-2 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium transition shrink-0" title="เพิ่มข้อความ">
                 <i class="fa-solid fa-font text-amber-400"></i>
-                <span>ข้อความ</span>
+                <span class="hidden md:inline">ข้อความ</span>
             </button>
 
-            <button onclick="openBgModal()" class="admin-only flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium transition">
+            <button onclick="openBgModal()" class="admin-only flex items-center gap-1 px-2 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium transition shrink-0" title="รูปสถานที่จริง">
                 <i class="fa-regular fa-image text-amber-400"></i>
-                <span class="hidden md:inline">รูปสถานที่จริง</span>
+                <span class="hidden lg:inline">รูปสถานที่จริง</span>
             </button>
 
-            <button onclick="syncToGoogleSheets(true)" class="admin-only flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 border border-emerald-600/50 text-xs font-medium transition" title="บันทึกขึ้น Google Sheets ทันที">
+            <button onclick="syncToGoogleSheets(true)" class="admin-only flex items-center gap-1 px-2 py-1.5 rounded-xl bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 border border-emerald-600/50 text-xs font-medium transition shrink-0" title="บันทึกขึ้น Google Sheets ทันที">
                 <i class="fa-solid fa-cloud-arrow-up"></i>
-                <span class="hidden md:inline">บันทึกขึ้นชีต</span>
+                <span class="hidden md:inline">บันทึก</span>
             </button>
 
-            <button onclick="exportPlanImage()" class="admin-only flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-500/40 text-xs font-medium transition" title="บันทึกผังเป็นรูปภาพ">
+            <button onclick="exportPlanImage()" class="admin-only flex items-center gap-1 px-2 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-500/40 text-xs font-medium transition shrink-0" title="บันทึกผังเป็นรูปภาพ">
                 <i class="fa-solid fa-download"></i>
-                <span class="hidden lg:inline">เซฟภาพ</span>
             </button>
 
-            <button onclick="openAdminLoginModal()" class="viewer-only flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-semibold text-xs shadow transition">
+            <button onclick="openAdminLoginModal()" class="viewer-only flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-semibold text-xs shadow transition shrink-0">
                 <i class="fa-solid fa-lock"></i>
-                <span>เข้าสู่ระบบแอดมิน</span>
+                <span>แอดมิน</span>
             </button>
 
-            <button onclick="logoutAdmin()" class="admin-only flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-700/60 text-xs font-medium transition">
+            <button onclick="logoutAdmin()" class="admin-only flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-700/60 text-xs font-medium transition shrink-0">
                 <i class="fa-solid fa-right-from-bracket"></i>
-                <span>ออกแอดมิน</span>
+                <span class="hidden sm:inline">ออก</span>
             </button>
         </div>
     </header>
@@ -187,81 +200,78 @@
         </div>
     </div>
 
-    <!-- ==================== MAIN WORKSPACE ==================== -->
-    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+    <!-- ==================== MAIN WORKSPACE (FULL SCREEN CANVAS) ==================== -->
+    <div class="flex-1 w-full relative overflow-hidden bg-zinc-200">
         
-        <!-- LEFT / TOP CANVAS AREA -->
-        <div class="flex-1 relative overflow-hidden bg-zinc-200 flex flex-col">
-            
-            <!-- Legend Box (Top Left) -->
-            <div class="absolute top-3 left-3 bg-zinc-900/90 text-zinc-200 backdrop-blur-sm border border-zinc-700/80 rounded-xl p-2.5 shadow-md text-[11px] space-y-1.5 z-10 pointer-events-none">
-                <div class="font-semibold text-amber-400 flex items-center gap-1.5">
-                    <i class="fa-solid fa-circle-info"></i> ประเภทโต๊ะจัดเลี้ยง:
-                </div>
-                <div class="flex flex-wrap items-center gap-3">
+        <!-- Top Overlay Bar: Compact Legend (Left) + Floating Search Box (Right) -->
+        <div class="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-2 z-20 pointer-events-none">
+            <!-- Compact Legend Box (Top Left) -->
+            <div class="bg-zinc-900/90 text-zinc-200 backdrop-blur-sm border border-zinc-700/80 rounded-xl px-2.5 py-1.5 shadow-md text-[10px] sm:text-[11px] pointer-events-auto shrink-0">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5">
                     <div class="flex items-center gap-1.5">
-                        <span class="w-3 h-3 rounded-full bg-zinc-800 border border-zinc-500 inline-block"></span>
-                        <span class="text-zinc-300">โต๊ะนิสิต</span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-zinc-800 border border-zinc-400 inline-block shrink-0"></span>
+                        <span class="text-zinc-200">โต๊ะนิสิต</span>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <span class="w-3 h-3 rounded-full bg-gradient-to-br from-amber-300 to-amber-600 border border-amber-200 inline-block"></span>
-                        <span class="text-zinc-300">โต๊ะอาจารย์</span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-amber-300 to-amber-600 border border-amber-200 inline-block shrink-0"></span>
+                        <span class="text-zinc-200">โต๊ะอาจารย์</span>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <span class="w-3 h-3 rounded-full bg-slate-600 border border-sky-400 inline-block"></span>
-                        <span class="text-zinc-300">โต๊ะสตาฟ</span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-600 border border-sky-400 inline-block shrink-0"></span>
+                        <span class="text-zinc-200">โต๊ะสตาฟ</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Zoom & Grid Controls (Bottom Left) -->
-            <div class="absolute bottom-3 left-3 bg-zinc-900/90 backdrop-blur-sm border border-zinc-700/80 rounded-xl p-1.5 shadow-lg flex items-center gap-1 z-10">
-                <button onclick="changeZoom(-0.1)" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center justify-center text-xs" title="ซูมออก">
-                    <i class="fa-solid fa-minus"></i>
-                </button>
-                <span id="zoom-level" class="px-2 text-xs font-semibold text-amber-400 min-w-[46px] text-center">75%</span>
-                <button onclick="changeZoom(0.1)" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center justify-center text-xs" title="ซูมเข้า">
-                    <i class="fa-solid fa-plus"></i>
-                </button>
-                <div class="w-[1px] h-5 bg-zinc-700 mx-0.5"></div>
-                <button onclick="resetView()" class="px-2.5 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs flex items-center gap-1" title="จัดกึ่งกลาง">
-                    <i class="fa-solid fa-compress"></i>
-                    <span class="hidden sm:inline">รีเซ็ต</span>
-                </button>
-                <button onclick="toggleGrid()" class="admin-only px-2.5 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs flex items-center gap-1" title="เปิด/ปิดเส้นตาราง">
-                    <i class="fa-solid fa-border-all text-amber-400"></i>
-                </button>
-            </div>
-
-            <!-- Interactive Pan/Zoom Canvas Viewport -->
-            <div id="canvas-viewport" class="w-full h-full overflow-hidden relative cursor-grab active:cursor-grabbing floor-grid">
-                <div id="floor-canvas" class="relative origin-top-left" style="width: 1px; height: 1px;">
-                    <!-- Uploaded Real Venue Image Layer -->
-                    <img id="venue-bg-img" src="" alt="แผนผังสถานที่จริง" class="hidden absolute pointer-events-none select-none object-contain max-w-none" />
-                    <svg id="drawings-svg" class="absolute top-0 left-0 overflow-visible pointer-events-none" width="1" height="1">
-                        <g id="drawings-group"></g>
-                        <g id="preview-group"></g>
-                    </svg>
-                    <div id="drawings-controls-layer" class="absolute top-0 left-0 w-px h-px"></div>
-                    <div id="landmarks-layer" class="absolute top-0 left-0 w-px h-px"></div>
-                    <div id="texts-layer" class="absolute top-0 left-0 w-px h-px"></div>
-                    <div id="tables-layer" class="absolute top-0 left-0 w-px h-px"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- RIGHT SIDEBAR (SEARCH & TABLE INSPECTOR) -->
-        <aside class="w-full lg:w-96 bg-zinc-900 border-t lg:border-t-0 lg:border-l border-amber-500/30 flex flex-col max-h-[42vh] lg:max-h-full z-20 shadow-2xl">
-            <div class="p-3 border-b border-zinc-800 bg-zinc-900/95">
+            <!-- Floating Search Box (Top Right) -->
+            <div class="w-48 sm:w-72 md:w-80 pointer-events-auto shadow-xl">
                 <div class="relative">
                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-amber-400 text-xs"></i>
-                    <input type="text" id="guest-search-input" oninput="handleSearch(this.value)" placeholder="พิมพ์ชื่อผู้ร่วมงาน หรือ หมายเลขโต๊ะ..." class="w-full bg-zinc-950 text-zinc-100 placeholder-zinc-500 text-xs sm:text-sm rounded-xl pl-9 pr-8 py-2.5 border border-zinc-700 focus:border-amber-500 focus:outline-none transition">
-                    <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white text-xs">
+                    <input type="text" id="guest-search-input" oninput="handleSearch(this.value)" onfocus="if(this.value.trim()) openInspectorDrawer()" placeholder="ค้นหาชื่อ หรือ โต๊ะ..." class="w-full bg-zinc-900/95 backdrop-blur-md text-zinc-100 placeholder-zinc-400 text-xs rounded-xl pl-8 pr-7 py-2 border border-amber-500/40 focus:border-amber-400 focus:outline-none shadow-lg transition">
+                    <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white text-xs">
                         <i class="fa-solid fa-circle-xmark"></i>
                     </button>
                 </div>
             </div>
+        </div>
 
+        <!-- Zoom & Grid Controls (Bottom Left) -->
+        <div class="absolute bottom-3 left-3 bg-zinc-900/90 backdrop-blur-sm border border-zinc-700/80 rounded-xl p-1.5 shadow-lg flex items-center gap-1 z-20">
+            <button onclick="changeZoom(-0.1)" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center justify-center text-xs" title="ซูมออก">
+                <i class="fa-solid fa-minus"></i>
+            </button>
+            <span id="zoom-level" class="px-2 text-xs font-semibold text-amber-400 min-w-[46px] text-center">75%</span>
+            <button onclick="changeZoom(0.1)" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center justify-center text-xs" title="ซูมเข้า">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+            <div class="w-[1px] h-5 bg-zinc-700 mx-0.5"></div>
+            <button onclick="resetView()" class="px-2.5 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs flex items-center gap-1" title="จัดกึ่งกลางพอดีจอ">
+                <i class="fa-solid fa-compress"></i>
+                <span class="hidden sm:inline">พอดีจอ</span>
+            </button>
+            <button onclick="toggleGrid()" class="admin-only px-2.5 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs flex items-center gap-1" title="เปิด/ปิดเส้นตาราง">
+                <i class="fa-solid fa-border-all text-amber-400"></i>
+            </button>
+        </div>
+
+        <!-- Interactive Pan/Zoom Canvas Viewport (100% Full Area) -->
+        <div id="canvas-viewport" class="w-full h-full overflow-hidden relative cursor-grab active:cursor-grabbing no-grid touch-none">
+            <div id="floor-canvas" class="relative origin-top-left" style="width: 1px; height: 1px;">
+                <img id="venue-bg-img" src="" alt="แผนผังสถานที่จริง" class="hidden absolute pointer-events-none select-none object-contain max-w-none" />
+                <svg id="drawings-svg" class="absolute top-0 left-0 overflow-visible pointer-events-none" width="1" height="1">
+                    <g id="drawings-group"></g>
+                    <g id="preview-group"></g>
+                </svg>
+                <div id="drawings-controls-layer" class="absolute top-0 left-0 w-px h-px"></div>
+                <div id="landmarks-layer" class="absolute top-0 left-0 w-px h-px"></div>
+                <div id="texts-layer" class="absolute top-0 left-0 w-px h-px"></div>
+                <div id="tables-layer" class="absolute top-0 left-0 w-px h-px"></div>
+            </div>
+        </div>
+
+        <!-- SLIDE-IN / BOTTOM SHEET INSPECTOR DRAWER (HIDDEN UNTIL TABLE CLICKED OR SEARCHING) -->
+        <aside id="inspector-drawer" class="drawer-closed fixed lg:absolute bottom-0 left-0 right-0 lg:left-auto lg:top-14 lg:right-3 lg:bottom-3 w-full lg:w-96 bg-zinc-900/95 backdrop-blur-md border-t lg:border border-amber-500/40 rounded-t-2xl lg:rounded-2xl flex flex-col max-h-[58dvh] lg:max-h-full z-30 shadow-2xl">
+            <div class="w-10 h-1 bg-zinc-700 rounded-full mx-auto mt-2 lg:hidden shrink-0"></div>
             <div id="sidebar-content" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
         </aside>
     </div>
@@ -447,7 +457,7 @@
         let isAdmin = false;
         let selectedTableId = null;
         let selectedDrawingId = null;
-        let selectedItem = null; // { kind: 'table' | 'landmark' | 'text' | 'drawing', id: string }
+        let selectedItem = null;
         let highlightedSeat = null;
         let searchQuery = '';
         let autoSaveTimer = null;
@@ -561,7 +571,6 @@
             }
             setSyncIndicator('syncing', 'กำลังบันทึกลงชีต...');
             try {
-                // ใช้ text/plain เพื่อเลี่ยงปัญหา CORS preflight ของ Google Apps Script
                 await fetch(GOOGLE_SHEET_API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -592,7 +601,6 @@
             resetView();
             setupCanvasEvents();
 
-            // ดึงข้อมูลล่าสุดจาก Google Sheets ทันทีที่เปิดเว็บ
             await loadFromGoogleSheets();
         }
 
@@ -601,7 +609,6 @@
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(planData));
             } catch (e) {}
 
-            // Auto-sync ขึ้น Google Sheets หลังจากหยุดแก้ไข 1.2 วินาที
             if (isAdmin) {
                 clearTimeout(autoSaveTimer);
                 autoSaveTimer = setTimeout(() => {
@@ -672,7 +679,7 @@
             document.getElementById(id).classList.add('hidden');
         }
 
-        // --- RENDERING ---
+        // --- SELECTION & RESIZE HELPERS ---
         function isItemSelected(kind, id) {
             return isAdmin && selectedItem && selectedItem.kind === kind && selectedItem.id === id;
         }
@@ -781,6 +788,7 @@
             window.addEventListener('touchend', end);
         }
 
+        // --- RENDERING ---
         function renderAll() {
             renderDrawings();
             renderLandmarks();
@@ -894,6 +902,7 @@
                     } else if (!moved) {
                         selectedTableId = table.id;
                         if (isAdmin) selectedItem = { kind: 'table', id: table.id };
+                        openInspectorDrawer();
                         renderTables();
                         renderSidebar();
                     }
@@ -1218,13 +1227,29 @@
         }
 
         // --- SIDEBAR SEARCH & INSPECTOR ---
+        function openInspectorDrawer() {
+            const drawer = document.getElementById('inspector-drawer');
+            if (drawer) drawer.classList.remove('drawer-closed');
+        }
+
+        function closeInspectorDrawer() {
+            const drawer = document.getElementById('inspector-drawer');
+            if (drawer) drawer.classList.add('drawer-closed');
+            selectedTableId = null;
+            highlightedSeat = null;
+            renderTables();
+        }
+
         function handleSearch(val) {
             searchQuery = val.trim().toLowerCase();
             const clearBtn = document.getElementById('clear-search-btn');
-            if (searchQuery) clearBtn.classList.remove('hidden');
-            else {
+            if (searchQuery) {
+                clearBtn.classList.remove('hidden');
+                openInspectorDrawer();
+            } else {
                 clearBtn.classList.add('hidden');
                 highlightedSeat = null;
+                if (!selectedTableId) closeInspectorDrawer();
                 renderTables();
             }
             renderSidebar();
@@ -1252,12 +1277,18 @@
                     });
                 });
 
+                container.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-amber-400">ผลการค้นหา (${matches.length} รายการ)</span>
+                        <button onclick="clearSearch()" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px]">ปิดหน้าต่าง</button>
+                    </div>
+                `;
+
                 if (matches.length === 0) {
-                    container.innerHTML = `<div class="text-center py-8 text-zinc-500 text-xs"><i class="fa-solid fa-user-slash text-2xl mb-2 text-zinc-600"></i><p>ไม่พบรายชื่อหรือโต๊ะที่ค้นหา "${searchQuery}"</p></div>`;
+                    container.innerHTML += `<div class="text-center py-6 text-zinc-500 text-xs"><i class="fa-solid fa-user-slash text-2xl mb-2 text-zinc-600"></i><p>ไม่พบรายชื่อหรือโต๊ะที่ค้นหา "${searchQuery}"</p></div>`;
                     return;
                 }
 
-                container.innerHTML = `<div class="text-xs font-semibold text-amber-400 mb-2">ผลการค้นหา (${matches.length} รายการ)</div>`;
                 matches.forEach(m => {
                     const card = document.createElement('div');
                     card.className = 'p-3 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-amber-500/60 cursor-pointer transition flex items-center justify-between';
@@ -1274,98 +1305,67 @@
             }
 
             const table = planData.tables.find(t => t.id === selectedTableId);
-            if (table) {
-                const header = document.createElement('div');
-                header.className = 'bg-zinc-950 rounded-2xl p-3 border border-amber-500/40';
-                header.innerHTML = `
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h2 class="font-bold text-base text-amber-400">${table.name}</h2>
-                                ${table.type === 'vip' 
-                                    ? '<span class="px-2 py-0.5 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-bold">โต๊ะอาจารย์</span>' 
-                                    : table.type === 'staff'
-                                        ? '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/50 text-[10px] font-bold">โต๊ะสตาฟ</span>'
-                                        : '<span class="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700 text-[10px] font-medium">โต๊ะนิสิต</span>'}
-                            </div>
-                            <p class="text-xs text-zinc-400 mt-0.5">${table.zone || 'ไม่มีระบุกลุ่ม'}</p>
-                        </div>
-                        <div class="flex items-center gap-1">
-                            ${isAdmin ? `
-                                <button onclick="openTableModal('${table.id}')" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-amber-400 text-xs" title="แก้ไขข้อมูลโต๊ะ"><i class="fa-solid fa-pen"></i></button>
-                                <button onclick="deleteTable('${table.id}')" class="p-1.5 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 text-xs" title="ลบโต๊ะ"><i class="fa-solid fa-trash"></i></button>
-                            ` : ''}
-                            <button onclick="selectedTableId=null; highlightedSeat=null; renderTables(); renderSidebar();" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 text-xs" title="ปิด">
-                                <i class="fa-solid fa-xmark"></i>
-                            </button>
-                        </div>
-                    </div>
-                `;
-                container.appendChild(header);
-
-                const listTitle = document.createElement('div');
-                listTitle.className = 'text-xs font-semibold text-zinc-300 flex items-center justify-between pt-1';
-                listTitle.innerHTML = `<span>รายชื่อที่นั่ง (${table.seatsCount} เก้าอี้)</span><span class="text-[11px] text-zinc-500">${isAdmin ? 'พิมพ์ชื่อเพื่อบันทึกอัตโนมัติ' : 'ตำแหน่งเก้าอี้รอบโต๊ะ'}</span>`;
-                container.appendChild(listTitle);
-
-                const seatsList = document.createElement('div');
-                seatsList.className = 'space-y-1.5';
-
-                for (let i = 0; i < table.seatsCount; i++) {
-                    const guestName = table.guests[i] || '';
-                    const row = document.createElement('div');
-                    row.className = 'flex items-center gap-2 bg-zinc-950/90 p-2 rounded-xl border border-zinc-800';
-
-                    if (isAdmin) {
-                        row.innerHTML = `
-                            <span class="w-6 h-6 rounded-full ${guestName.trim() ? 'bg-amber-400 text-zinc-950 font-bold' : 'bg-zinc-800 text-zinc-400'} text-xs flex items-center justify-center shrink-0">${i + 1}</span>
-                            <input type="text" value="${guestName.replace(/"/g, '&quot;')}" onchange="updateGuestName('${table.id}', ${i}, this.value)" placeholder="ว่าง - พิมพ์ชื่อแขก..." class="flex-1 bg-zinc-900 text-zinc-100 text-xs rounded-lg px-2.5 py-1.5 border border-zinc-700 focus:border-amber-500 focus:outline-none">
-                        `;
-                    } else {
-                        row.innerHTML = `
-                            <span class="w-6 h-6 rounded-full ${guestName.trim() ? 'bg-amber-400 text-zinc-950 font-bold' : 'bg-zinc-800 text-zinc-400'} text-xs flex items-center justify-center shrink-0">${i + 1}</span>
-                            <span class="flex-1 text-xs ${guestName.trim() ? 'text-zinc-100 font-medium' : 'text-zinc-500 italic'}">${guestName.trim() || 'ที่นั่งว่าง'}</span>
-                        `;
-                    }
-                    seatsList.appendChild(row);
-                }
-                container.appendChild(seatsList);
+            if (!table) {
+                closeInspectorDrawer();
                 return;
             }
 
-            const overviewHeader = document.createElement('div');
-            overviewHeader.className = 'text-xs font-semibold text-amber-400 flex items-center justify-between';
-            overviewHeader.innerHTML = `<span>รายการโต๊ะทั้งหมด (${planData.tables.length} โต๊ะ)</span><span class="text-[11px] text-zinc-400">คลิกที่โต๊ะเพื่อดูรายชื่อ</span>`;
-            container.appendChild(overviewHeader);
+            openInspectorDrawer();
+            const header = document.createElement('div');
+            header.className = 'bg-zinc-950 rounded-2xl p-3 border border-amber-500/40';
+            header.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="font-bold text-base text-amber-400">${table.name}</h2>
+                            ${table.type === 'vip' 
+                                ? '<span class="px-2 py-0.5 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-bold">โต๊ะอาจารย์</span>' 
+                                : table.type === 'staff'
+                                    ? '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/50 text-[10px] font-bold">โต๊ะสตาฟ</span>'
+                                    : '<span class="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700 text-[10px] font-medium">โต๊ะนิสิต</span>'}
+                        </div>
+                        <p class="text-xs text-zinc-400 mt-0.5">${table.zone || 'ไม่มีระบุกลุ่ม'}</p>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        ${isAdmin ? `
+                            <button onclick="openTableModal('${table.id}')" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-amber-400 text-xs" title="แก้ไขข้อมูลโต๊ะ"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteTable('${table.id}')" class="p-1.5 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 text-xs" title="ลบโต๊ะ"><i class="fa-solid fa-trash"></i></button>
+                        ` : ''}
+                        <button onclick="closeInspectorDrawer()" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 text-xs" title="ปิด">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(header);
 
-            planData.tables.forEach(t => {
-                const count = t.guests.filter(g => g && g.trim() !== '').length;
-                const item = document.createElement('div');
-                item.className = 'p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-amber-500/50 cursor-pointer transition flex items-center justify-between';
-                const iconClass = t.type === 'vip'
-                    ? 'bg-amber-500 text-zinc-950'
-                    : t.type === 'staff'
-                        ? 'bg-slate-700 text-sky-300 border border-sky-400'
-                        : 'bg-zinc-800 text-amber-400 border border-zinc-700';
-                item.innerHTML = `
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${iconClass}">
-                            ${t.name.replace(/[^0-9]/g, '') || 'T'}
-                        </div>
-                        <div>
-                            <div class="text-xs font-bold text-zinc-100">${t.name}</div>
-                            <div class="text-[11px] text-zinc-400">${t.zone || 'โต๊ะจัดเลี้ยง'}</div>
-                        </div>
-                    </div>
-                    <div class="text-right">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${count === t.seatsCount ? 'bg-zinc-800 text-zinc-400' : 'bg-amber-500/15 text-amber-300'}">
-                            ${count}/${t.seatsCount} คน
-                        </span>
-                    </div>
-                `;
-                item.onclick = () => focusOnTable(t.id, null);
-                container.appendChild(item);
-            });
+            const listTitle = document.createElement('div');
+            listTitle.className = 'text-xs font-semibold text-zinc-300 flex items-center justify-between pt-1';
+            listTitle.innerHTML = `<span>รายชื่อที่นั่ง (${table.seatsCount} เก้าอี้)</span><span class="text-[11px] text-zinc-500">${isAdmin ? 'พิมพ์ชื่อเพื่อบันทึกอัตโนมัติ' : 'ตำแหน่งเก้าอี้รอบโต๊ะ'}</span>`;
+            container.appendChild(listTitle);
+
+            const seatsList = document.createElement('div');
+            seatsList.className = 'space-y-1.5';
+
+            for (let i = 0; i < table.seatsCount; i++) {
+                const guestName = table.guests[i] || '';
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2 bg-zinc-950/90 p-2 rounded-xl border border-zinc-800';
+
+                if (isAdmin) {
+                    row.innerHTML = `
+                        <span class="w-6 h-6 rounded-full ${guestName.trim() ? 'bg-amber-400 text-zinc-950 font-bold' : 'bg-zinc-800 text-zinc-400'} text-xs flex items-center justify-center shrink-0">${i + 1}</span>
+                        <input type="text" value="${guestName.replace(/"/g, '&quot;')}" onchange="updateGuestName('${table.id}', ${i}, this.value)" placeholder="ว่าง - พิมพ์ชื่อแขก..." class="flex-1 bg-zinc-900 text-zinc-100 text-xs rounded-lg px-2.5 py-1.5 border border-zinc-700 focus:border-amber-500 focus:outline-none">
+                    `;
+                } else {
+                    row.innerHTML = `
+                        <span class="w-6 h-6 rounded-full ${guestName.trim() ? 'bg-amber-400 text-zinc-950 font-bold' : 'bg-zinc-800 text-zinc-400'} text-xs flex items-center justify-center shrink-0">${i + 1}</span>
+                        <span class="flex-1 text-xs ${guestName.trim() ? 'text-zinc-100 font-medium' : 'text-zinc-500 italic'}">${guestName.trim() || 'ที่นั่งว่าง'}</span>
+                    `;
+                }
+                seatsList.appendChild(row);
+            }
+            container.appendChild(seatsList);
         }
 
         function focusOnTable(tableId, seatIndex) {
@@ -1374,12 +1374,16 @@
 
             selectedTableId = tableId;
             highlightedSeat = seatIndex !== null ? { tableId, seatIndex } : null;
+            searchQuery = '';
+            document.getElementById('guest-search-input').value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
 
             const vp = document.getElementById('canvas-viewport');
-            viewState.scale = Math.max(viewState.scale, 0.85);
+            viewState.scale = Math.max(viewState.scale, 0.9);
             viewState.panX = (vp.clientWidth / 2) - (table.x * viewState.scale);
-            viewState.panY = (vp.clientHeight / 2) - (table.y * viewState.scale);
+            viewState.panY = (vp.clientHeight * 0.35) - (table.y * viewState.scale);
 
+            openInspectorDrawer();
             applyTransform();
             renderTables();
             renderSidebar();
@@ -1801,6 +1805,7 @@
             const previewGroup = document.getElementById('preview-group');
             let isPanning = false;
             let panStart = { x: 0, y: 0 };
+            let pinchState = { active: false, startDist: 0, startScale: 1, midX: 0, midY: 0 };
 
             vp.addEventListener('wheel', (e) => {
                 e.preventDefault();
@@ -1821,6 +1826,9 @@
                     selectedDrawingId = null;
                     selectedItem = null;
                     renderAll();
+                }
+                if (selectedTableId && !searchQuery) {
+                    closeInspectorDrawer();
                 }
                 isPanning = true;
                 panStart = { x: clientX - viewState.panX, y: clientY - viewState.panY };
@@ -1865,10 +1873,14 @@
                     const pt = getCanvasCoords(clientX, clientY);
                     const id = 'drw-' + Date.now();
 
-                    if (drawState.tool === 'line' && Math.hypot(pt.x - drawState.startX, pt.y - drawState.startY) > 5) {
-                        planData.drawings.push({ id, type: 'line', x1: drawState.startX, y1: drawState.startY, x2: pt.x, y2: pt.y, color: drawState.color, width: drawState.width, dashed: drawState.dashed });
-                    } else if (drawState.tool === 'freehand' && drawState.currentPoints.length > 1) {
-                        planData.drawings.push({ id, type: 'freehand', points: drawState.currentPoints, color: drawState.color, width: drawState.width, dashed: drawState.dashed });
+                    if (drawState.tool === 'line') {
+                        if (Math.hypot(pt.x - drawState.startX, pt.y - drawState.startY) > 5) {
+                            planData.drawings.push({ id, type: 'line', x1: drawState.startX, y1: drawState.startY, x2: pt.x, y2: pt.y, color: drawState.color, width: drawState.width, dashed: drawState.dashed });
+                        }
+                    } else if (drawState.tool === 'freehand') {
+                        if (drawState.currentPoints.length > 1) {
+                            planData.drawings.push({ id, type: 'freehand', points: drawState.currentPoints, color: drawState.color, width: drawState.width, dashed: drawState.dashed });
+                        }
                     } else if (drawState.tool === 'rect' || drawState.tool === 'stairs') {
                         const w = Math.abs(pt.x - drawState.startX);
                         const h = Math.abs(pt.y - drawState.startY);
@@ -1886,18 +1898,56 @@
                 isPanning = false;
             };
 
+            // Mouse events
             vp.addEventListener('mousedown', e => onStart(e.clientX, e.clientY, e.target));
             window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
             window.addEventListener('mouseup', e => onEnd(e.clientX, e.clientY));
 
+            // Touch events (Single Finger Pan/Draw + Two-Finger Pinch-to-Zoom)
             vp.addEventListener('touchstart', e => {
-                if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
-            }, { passive: true });
-            window.addEventListener('touchmove', e => {
-                if (e.touches.length === 1 && (isPanning || drawState.isDrawing)) onMove(e.touches[0].clientX, e.touches[0].clientY);
-            }, { passive: true });
+                if (e.touches.length === 2) {
+                    isPanning = false;
+                    drawState.isDrawing = false;
+                    const t1 = e.touches[0], t2 = e.touches[1];
+                    pinchState.active = true;
+                    pinchState.startDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                    pinchState.startScale = viewState.scale;
+                    const rect = vp.getBoundingClientRect();
+                    pinchState.midX = ((t1.clientX + t2.clientX) / 2) - rect.left;
+                    pinchState.midY = ((t1.clientY + t2.clientY) / 2) - rect.top;
+                } else if (e.touches.length === 1 && !pinchState.active) {
+                    onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+                }
+            }, { passive: false });
+
+            vp.addEventListener('touchmove', e => {
+                if (e.touches.length === 2 && pinchState.active) {
+                    e.preventDefault();
+                    const t1 = e.touches[0], t2 = e.touches[1];
+                    const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                    if (pinchState.startDist > 0) {
+                        const minScale = isAdmin ? 0.08 : getViewerMinScale();
+                        const newScale = Math.max(minScale, Math.min(2.8, +(pinchState.startScale * (dist / pinchState.startDist)).toFixed(3)));
+                        const worldX = (pinchState.midX - viewState.panX) / viewState.scale;
+                        const worldY = (pinchState.midY - viewState.panY) / viewState.scale;
+                        viewState.scale = newScale;
+                        viewState.panX = pinchState.midX - worldX * newScale;
+                        viewState.panY = pinchState.midY - worldY * newScale;
+                        applyTransform();
+                    }
+                } else if (e.touches.length === 1 && !pinchState.active && (isPanning || drawState.isDrawing)) {
+                    e.preventDefault();
+                    onMove(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+
             window.addEventListener('touchend', e => {
-                if (e.changedTouches.length > 0) onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+                if (pinchState.active && e.touches.length < 2) {
+                    pinchState.active = false;
+                }
+                if (e.touches.length === 0 && e.changedTouches.length > 0) {
+                    onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+                }
             });
             window.addEventListener('resize', () => {
                 if (!isAdmin) resetView();
