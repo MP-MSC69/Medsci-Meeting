@@ -217,13 +217,15 @@
             </div>
 
             <!-- Interactive Pan/Zoom Canvas Viewport -->
-            <div id="canvas-viewport" class="w-full h-full overflow-hidden relative cursor-grab active:cursor-grabbing no-grid">
+            <div id="canvas-viewport" class="w-full h-full overflow-hidden relative cursor-grab active:cursor-grabbing floor-grid">
                 <div id="floor-canvas" class="w-0 h-0 relative origin-top-left">
+                    <!-- Uploaded Real Venue Image Layer -->
                     <img id="venue-bg-img" src="" alt="แผนผังสถานที่จริง" class="hidden absolute pointer-events-none select-none object-contain max-w-none" />
                     <svg id="drawings-svg" class="absolute top-0 left-0 overflow-visible pointer-events-none" width="1" height="1">
                         <g id="drawings-group"></g>
                         <g id="preview-group"></g>
                     </svg>
+                    <div id="drawings-controls-layer" class="absolute top-0 left-0 pointer-events-none"></div>
                     <div id="landmarks-layer" class="absolute top-0 left-0 pointer-events-none"></div>
                     <div id="texts-layer" class="absolute top-0 left-0 pointer-events-none"></div>
                     <div id="tables-layer" class="absolute top-0 left-0 pointer-events-none"></div>
@@ -427,6 +429,7 @@
         const STORAGE_KEY = 'medsci_banquet_2026_v1';
         let isAdmin = false;
         let selectedTableId = null;
+        let selectedDrawingId = null;
         let highlightedSeat = null;
         let searchQuery = '';
         let autoSaveTimer = null;
@@ -630,6 +633,7 @@
 
         function logoutAdmin() {
             isAdmin = false;
+            selectedDrawingId = null;
             toggleDrawToolbar(false);
             document.body.classList.remove('admin-mode');
             document.body.classList.add('viewer-mode');
@@ -822,23 +826,29 @@
 
         function renderDrawings() {
             const group = document.getElementById('drawings-group');
+            const controlsLayer = document.getElementById('drawings-controls-layer');
             group.innerHTML = '';
+            if (controlsLayer) controlsLayer.innerHTML = '';
 
             planData.drawings.forEach(item => {
                 const dashAttr = item.dashed ? 'stroke-dasharray="10,8"' : '';
+                const isSelected = isAdmin && selectedDrawingId === item.id;
+                const highlightStroke = isSelected ? 'filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.95));' : '';
+                let shapeSvg = '';
+
                 if (item.type === 'line') {
-                    group.innerHTML += `<line x1="${item.x1}" y1="${item.y1}" x2="${item.x2}" y2="${item.y2}" stroke="${item.color}" stroke-width="${item.width}" stroke-linecap="round" ${dashAttr} />`;
+                    shapeSvg = `<line x1="${item.x1}" y1="${item.y1}" x2="${item.x2}" y2="${item.y2}" stroke="${item.color}" stroke-width="${item.width}" stroke-linecap="round" ${dashAttr} style="${highlightStroke}" />`;
                 } else if (item.type === 'freehand' && item.points.length > 1) {
                     const d = item.points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
-                    group.innerHTML += `<path d="${d}" fill="none" stroke="${item.color}" stroke-width="${item.width}" stroke-linecap="round" stroke-linejoin="round" ${dashAttr} />`;
+                    shapeSvg = `<path d="${d}" fill="none" stroke="${item.color}" stroke-width="${item.width}" stroke-linecap="round" stroke-linejoin="round" ${dashAttr} style="${highlightStroke}" />`;
                 } else if (item.type === 'rect') {
-                    group.innerHTML += `<rect x="${item.x}" y="${item.y}" width="${item.w}" height="${item.h}" rx="8" fill="${item.color}18" stroke="${item.color}" stroke-width="${item.width}" ${dashAttr} />`;
+                    shapeSvg = `<rect x="${item.x}" y="${item.y}" width="${item.w}" height="${item.h}" rx="8" fill="${item.color}18" stroke="${item.color}" stroke-width="${item.width}" ${dashAttr} style="${highlightStroke}" />`;
                 } else if (item.type === 'circle') {
-                    group.innerHTML += `<circle cx="${item.cx}" cy="${item.cy}" r="${item.r}" fill="${item.color}18" stroke="${item.color}" stroke-width="${item.width}" ${dashAttr} />`;
+                    shapeSvg = `<circle cx="${item.cx}" cy="${item.cy}" r="${item.r}" fill="${item.color}18" stroke="${item.color}" stroke-width="${item.width}" ${dashAttr} style="${highlightStroke}" />`;
                 } else if (item.type === 'bush') {
                     const r = Math.max(18, item.r || 24);
-                    group.innerHTML += `
-                        <g transform="translate(${item.cx}, ${item.cy})">
+                    shapeSvg = `
+                        <g transform="translate(${item.cx}, ${item.cy})" style="${highlightStroke}">
                             <circle cx="0" cy="0" r="${r}" fill="#15803d" stroke="#14532d" stroke-width="2" />
                             <circle cx="${-r*0.35}" cy="${-r*0.25}" r="${r*0.55}" fill="#22c55e" opacity="0.85" />
                             <circle cx="${r*0.35}" cy="${r*0.2}" r="${r*0.5}" fill="#16a34a" opacity="0.9" />
@@ -859,8 +869,8 @@
                             linesHtml += `<line x1="${item.x + s * stepW}" y1="${item.y}" x2="${item.x + s * stepW}" y2="${item.y + item.h}" stroke="#71717a" stroke-width="1.5" />`;
                         }
                     }
-                    group.innerHTML += `
-                        <g>
+                    shapeSvg = `
+                        <g style="${highlightStroke}">
                             <rect x="${item.x}" y="${item.y}" width="${item.w}" height="${item.h}" rx="3" fill="#e4e4e7" stroke="#52525b" stroke-width="2.5" />
                             ${linesHtml}
                             <text x="${item.x + item.w / 2}" y="${item.y + item.h / 2 + 4}" text-anchor="middle" font-size="11" font-weight="bold" fill="#27272a">บันได</text>
@@ -868,15 +878,95 @@
                     `;
                 } else if (item.type === 'pillar') {
                     const r = Math.max(14, item.r || 18);
-                    group.innerHTML += `
-                        <g transform="translate(${item.cx}, ${item.cy})">
+                    shapeSvg = `
+                        <g transform="translate(${item.cx}, ${item.cy})" style="${highlightStroke}">
                             <rect x="${-r}" y="${-r}" width="${r * 2}" height="${r * 2}" rx="4" fill="#3f3f46" stroke="#d97706" stroke-width="2.5" />
                             <line x1="${-r}" y1="${-r}" x2="${r}" y2="${r}" stroke="#71717a" stroke-width="1.5" />
                             <line x1="${r}" y1="${-r}" x2="${-r}" y2="${r}" stroke="#71717a" stroke-width="1.5" />
                         </g>
                     `;
                 }
+
+                group.innerHTML += shapeSvg;
+
+                // สร้างกรอบลากขยับและปุ่มลบรายชิ้นให้แอดมินจัดการได้ทุกเส้นและรูปทรง
+                if (isAdmin && controlsLayer) {
+                    const box = getDrawingBoundingBox(item);
+                    const handle = document.createElement('div');
+                    handle.className = `draggable-item absolute pointer-events-auto cursor-grab group ${isSelected ? 'ring-2 ring-amber-400 bg-amber-400/10 rounded-lg' : 'hover:ring-1 hover:ring-amber-400/60 rounded-lg'}`;
+                    handle.style.left = `${box.x}px`;
+                    handle.style.top = `${box.y}px`;
+                    handle.style.width = `${box.w}px`;
+                    handle.style.height = `${box.h}px`;
+                    handle.title = 'ลากเพื่อย้ายตำแหน่ง หรือคลิกเพื่อแสดงปุ่มลบ';
+
+                    handle.innerHTML = `
+                        <button onclick="event.stopPropagation(); deleteDrawingItem('${item.id}')" 
+                            class="${isSelected ? 'flex' : 'hidden group-hover:flex'} absolute -top-3 -right-3 w-6 h-6 rounded-full bg-red-600 hover:bg-red-500 text-white border border-white shadow-lg items-center justify-center text-[11px] z-30 transition" 
+                            title="ลบองค์ประกอบนี้">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    `;
+
+                    makeElementInteractive(handle, (dx, dy, moved) => {
+                        if (moved && isAdmin) {
+                            moveDrawingItem(item, Math.round(dx), Math.round(dy));
+                            selectedDrawingId = item.id;
+                            saveData();
+                            renderDrawings();
+                        } else if (!moved && isAdmin) {
+                            selectedDrawingId = (selectedDrawingId === item.id) ? null : item.id;
+                            renderDrawings();
+                        }
+                    });
+
+                    controlsLayer.appendChild(handle);
+                }
             });
+        }
+
+        function getDrawingBoundingBox(item) {
+            const pad = 12;
+            if (item.type === 'line') {
+                const minX = Math.min(item.x1, item.x2);
+                const minY = Math.min(item.y1, item.y2);
+                const maxX = Math.max(item.x1, item.x2);
+                const maxY = Math.max(item.y1, item.y2);
+                return { x: minX - pad, y: minY - pad, w: Math.max(28, maxX - minX + pad * 2), h: Math.max(28, maxY - minY + pad * 2) };
+            } else if (item.type === 'freehand' && item.points && item.points.length > 0) {
+                const xs = item.points.map(p => p.x);
+                const ys = item.points.map(p => p.y);
+                const minX = Math.min(...xs), maxX = Math.max(...xs);
+                const minY = Math.min(...ys), maxY = Math.max(...ys);
+                return { x: minX - pad, y: minY - pad, w: Math.max(28, maxX - minX + pad * 2), h: Math.max(28, maxY - minY + pad * 2) };
+            } else if (item.type === 'rect' || item.type === 'stairs') {
+                return { x: item.x - 6, y: item.y - 6, w: item.w + 12, h: item.h + 12 };
+            } else if (item.type === 'circle' || item.type === 'bush' || item.type === 'pillar') {
+                const r = Math.max(14, item.r || 20);
+                return { x: item.cx - r - 6, y: item.cy - r - 6, w: (r + 6) * 2, h: (r + 6) * 2 };
+            }
+            return { x: 0, y: 0, w: 40, h: 40 };
+        }
+
+        function moveDrawingItem(item, dx, dy) {
+            if (item.type === 'line') {
+                item.x1 += dx; item.y1 += dy;
+                item.x2 += dx; item.y2 += dy;
+            } else if (item.type === 'freehand' && item.points) {
+                item.points = item.points.map(p => ({ x: p.x + dx, y: p.y + dy }));
+            } else if (item.type === 'rect' || item.type === 'stairs') {
+                item.x += dx; item.y += dy;
+            } else if (item.type === 'circle' || item.type === 'bush' || item.type === 'pillar') {
+                item.cx += dx; item.cy += dy;
+            }
+        }
+
+        function deleteDrawingItem(id) {
+            planData.drawings = planData.drawings.filter(d => d.id !== id);
+            if (selectedDrawingId === id) selectedDrawingId = null;
+            saveData();
+            renderDrawings();
+            showToast('ลบองค์ประกอบเรียบร้อย');
         }
 
         // --- SIDEBAR SEARCH & INSPECTOR ---
@@ -1479,6 +1569,10 @@
                     return;
                 }
                 if (target.closest('.draggable-item')) return;
+                if (selectedDrawingId) {
+                    selectedDrawingId = null;
+                    renderDrawings();
+                }
                 isPanning = true;
                 panStart = { x: clientX - viewState.panX, y: clientY - viewState.panY };
             };
