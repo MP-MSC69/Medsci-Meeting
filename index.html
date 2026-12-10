@@ -39,6 +39,8 @@
         body.admin-mode .viewer-only { display: none !important; }
         body.drawing-active #floor-canvas { cursor: crosshair !important; }
         body.drawing-active .draggable-item { pointer-events: none !important; }
+        .svg-hit-target { pointer-events: stroke; cursor: grab; }
+        .svg-hit-target:active { cursor: grabbing; }
     </style>
 </head>
 <body class="bg-zinc-950 text-zinc-100 h-screen flex flex-col viewer-mode">
@@ -218,17 +220,17 @@
 
             <!-- Interactive Pan/Zoom Canvas Viewport -->
             <div id="canvas-viewport" class="w-full h-full overflow-hidden relative cursor-grab active:cursor-grabbing floor-grid">
-                <div id="floor-canvas" class="w-0 h-0 relative origin-top-left">
+                <div id="floor-canvas" class="relative origin-top-left" style="width: 1px; height: 1px;">
                     <!-- Uploaded Real Venue Image Layer -->
                     <img id="venue-bg-img" src="" alt="แผนผังสถานที่จริง" class="hidden absolute pointer-events-none select-none object-contain max-w-none" />
                     <svg id="drawings-svg" class="absolute top-0 left-0 overflow-visible pointer-events-none" width="1" height="1">
                         <g id="drawings-group"></g>
                         <g id="preview-group"></g>
                     </svg>
-                    <div id="drawings-controls-layer" class="absolute top-0 left-0 pointer-events-none"></div>
-                    <div id="landmarks-layer" class="absolute top-0 left-0 pointer-events-none"></div>
-                    <div id="texts-layer" class="absolute top-0 left-0 pointer-events-none"></div>
-                    <div id="tables-layer" class="absolute top-0 left-0 pointer-events-none"></div>
+                    <div id="drawings-controls-layer" class="absolute top-0 left-0 w-px h-px"></div>
+                    <div id="landmarks-layer" class="absolute top-0 left-0 w-px h-px"></div>
+                    <div id="texts-layer" class="absolute top-0 left-0 w-px h-px"></div>
+                    <div id="tables-layer" class="absolute top-0 left-0 w-px h-px"></div>
                 </div>
             </div>
         </div>
@@ -889,38 +891,82 @@
 
                 group.innerHTML += shapeSvg;
 
-                // สร้างกรอบลากขยับและปุ่มลบรายชิ้นให้แอดมินจัดการได้ทุกเส้นและรูปทรง
+                // สร้างตัวจับลากและปุ่มลบรายชิ้นให้แอดมินจัดการได้ทุกเส้นและรูปทรง (โดยไม่บังโต๊ะด้านในกรอบใหญ่)
                 if (isAdmin && controlsLayer) {
                     const box = getDrawingBoundingBox(item);
-                    const handle = document.createElement('div');
-                    handle.className = `draggable-item absolute pointer-events-auto cursor-grab group ${isSelected ? 'ring-2 ring-amber-400 bg-amber-400/10 rounded-lg' : 'hover:ring-1 hover:ring-amber-400/60 rounded-lg'}`;
-                    handle.style.left = `${box.x}px`;
-                    handle.style.top = `${box.y}px`;
-                    handle.style.width = `${box.w}px`;
-                    handle.style.height = `${box.h}px`;
-                    handle.title = 'ลากเพื่อย้ายตำแหน่ง หรือคลิกเพื่อแสดงปุ่มลบ';
+                    const isHollowFrame = (item.type === 'rect' && (item.w > 260 || item.h > 260));
 
-                    handle.innerHTML = `
-                        <button onclick="event.stopPropagation(); deleteDrawingItem('${item.id}')" 
-                            class="${isSelected ? 'flex' : 'hidden group-hover:flex'} absolute -top-3 -right-3 w-6 h-6 rounded-full bg-red-600 hover:bg-red-500 text-white border border-white shadow-lg items-center justify-center text-[11px] z-30 transition" 
-                            title="ลบองค์ประกอบนี้">
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
-                    `;
+                    if (isHollowFrame) {
+                        // กรอบสี่เหลี่ยมขนาดใหญ่ (เช่น เส้นขอบห้อง) ให้ลากได้เฉพาะ 4 เส้นขอบ ไม่บังโต๊ะด้านใน
+                        const edges = [
+                            { x: box.x, y: box.y, w: box.w, h: 18 },
+                            { x: box.x, y: box.y + box.h - 18, w: box.w, h: 18 },
+                            { x: box.x, y: box.y, w: 18, h: box.h },
+                            { x: box.x + box.w - 18, y: box.y, w: 18, h: box.h }
+                        ];
+                        edges.forEach((edge, eIdx) => {
+                            const handle = document.createElement('div');
+                            handle.className = `draggable-item absolute pointer-events-auto cursor-grab ${isSelected ? 'bg-amber-400/25' : 'hover:bg-amber-400/15'}`;
+                            handle.style.left = `${edge.x}px`;
+                            handle.style.top = `${edge.y}px`;
+                            handle.style.width = `${edge.w}px`;
+                            handle.style.height = `${edge.h}px`;
+                            handle.title = 'ลากเส้นขอบเพื่อย้ายตำแหน่ง หรือคลิกเพื่อแสดงปุ่มลบ';
 
-                    makeElementInteractive(handle, (dx, dy, moved) => {
-                        if (moved && isAdmin) {
-                            moveDrawingItem(item, Math.round(dx), Math.round(dy));
-                            selectedDrawingId = item.id;
-                            saveData();
-                            renderDrawings();
-                        } else if (!moved && isAdmin) {
-                            selectedDrawingId = (selectedDrawingId === item.id) ? null : item.id;
-                            renderDrawings();
-                        }
-                    });
+                            if (eIdx === 0) {
+                                handle.innerHTML = `
+                                    <button onclick="event.stopPropagation(); deleteDrawingItem('${item.id}')" 
+                                        class="${isSelected ? 'flex' : 'hidden'} absolute -top-3 -right-3 w-6 h-6 rounded-full bg-red-600 hover:bg-red-500 text-white border border-white shadow-lg items-center justify-center text-[11px] z-30 transition" 
+                                        title="ลบกรอบนี้">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                `;
+                            }
 
-                    controlsLayer.appendChild(handle);
+                            makeElementInteractive(handle, (dx, dy, moved) => {
+                                if (moved && isAdmin) {
+                                    moveDrawingItem(item, Math.round(dx), Math.round(dy));
+                                    selectedDrawingId = item.id;
+                                    saveData();
+                                    renderDrawings();
+                                } else if (!moved && isAdmin) {
+                                    selectedDrawingId = (selectedDrawingId === item.id) ? null : item.id;
+                                    renderDrawings();
+                                }
+                            });
+                            controlsLayer.appendChild(handle);
+                        });
+                    } else {
+                        const handle = document.createElement('div');
+                        handle.className = `draggable-item absolute pointer-events-auto cursor-grab group ${isSelected ? 'ring-2 ring-amber-400 bg-amber-400/15 rounded-lg' : 'hover:ring-2 hover:ring-amber-400/70 rounded-lg'}`;
+                        handle.style.left = `${box.x}px`;
+                        handle.style.top = `${box.y}px`;
+                        handle.style.width = `${box.w}px`;
+                        handle.style.height = `${box.h}px`;
+                        handle.title = 'ลากเพื่อย้ายตำแหน่ง หรือคลิกเพื่อแสดงปุ่มลบ';
+
+                        handle.innerHTML = `
+                            <button onclick="event.stopPropagation(); deleteDrawingItem('${item.id}')" 
+                                class="${isSelected ? 'flex' : 'hidden group-hover:flex'} absolute -top-3 -right-3 w-6 h-6 rounded-full bg-red-600 hover:bg-red-500 text-white border border-white shadow-lg items-center justify-center text-[11px] z-30 transition" 
+                                title="ลบองค์ประกอบนี้">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        `;
+
+                        makeElementInteractive(handle, (dx, dy, moved) => {
+                            if (moved && isAdmin) {
+                                moveDrawingItem(item, Math.round(dx), Math.round(dy));
+                                selectedDrawingId = item.id;
+                                saveData();
+                                renderDrawings();
+                            } else if (!moved && isAdmin) {
+                                selectedDrawingId = (selectedDrawingId === item.id) ? null : item.id;
+                                renderDrawings();
+                            }
+                        });
+
+                        controlsLayer.appendChild(handle);
+                    }
                 }
             });
         }
