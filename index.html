@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Medsci meeting 2026 - ผังโต๊ะจีน</title>
-    <meta name="description" content="ผังโต๊ะจีนงาน Medsci Meeting">
-    <meta property="og:title" content="Medsci meeting 2026 - ผังโต๊ะจีน">
-    <meta property="og:description" content="ผังโต๊ะจีนงาน Medsci Meeting">
+    <title>Medsci meeting 2026 - ระบบจัดผังโต๊ะจีน</title>
+    <meta name="description" content="ผังโต๊ะจีนงานMedsci Meeting">
+    <meta property="og:title" content="Medsci meeting 2026 - ระบบจัดผังโต๊ะจีน">
+    <meta property="og:description" content="ผังโต๊ะจีนงานMedsci Meeting">
     <meta property="og:type" content="website">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -315,9 +315,11 @@
                     <div>
                         <label class="block text-xs text-zinc-300 mb-1">จำนวนเก้าอี้ (ที่นั่ง)</label>
                         <select id="table-seats-input" class="w-full bg-zinc-950 text-zinc-100 rounded-xl px-3 py-2 text-sm border border-zinc-700 focus:border-amber-500 focus:outline-none">
+                            <option value="6">6 ที่นั่ง</option>
+                            <option value="7">7 ที่นั่ง</option>
                             <option value="8">8 ที่นั่ง</option>
+                            <option value="9">9 ที่นั่ง</option>
                             <option value="10" selected>10 ที่นั่ง</option>
-                            <option value="12">12 ที่นั่ง</option>
                         </select>
                     </div>
                     <div>
@@ -868,12 +870,17 @@
 
                     const guestName = table.guests[i] ? table.guests[i].trim() : '';
                     const isOccupied = guestName !== '';
+                    const isRep = Array.isArray(table.representatives) && table.representatives.includes(i);
                     const isHighlighted = highlightedSeat && highlightedSeat.tableId === table.id && highlightedSeat.seatIndex === i;
 
                     const seatEl = document.createElement('div');
                     let seatStyle = isOccupied
                         ? 'bg-amber-400 border-amber-600 text-zinc-950 font-bold'
                         : 'bg-zinc-100 border-zinc-400 text-zinc-600';
+
+                    if (isRep) {
+                        seatStyle = 'bg-rose-500 border-amber-200 text-white font-extrabold ring-2 ring-amber-300 z-10';
+                    }
 
                     if (isHighlighted) {
                         seatStyle = 'bg-emerald-400 border-emerald-700 text-zinc-950 font-extrabold ring-4 ring-emerald-400/70 scale-125 z-20 animate-bounce';
@@ -882,13 +889,19 @@
                     seatEl.className = `absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] shadow transition-all ${seatStyle}`;
                     seatEl.style.left = `${sx}px`;
                     seatEl.style.top = `${sy}px`;
-                    seatEl.title = isOccupied ? `ที่นั่ง ${i + 1}: ${guestName}` : `ที่นั่ง ${i + 1}: ว่าง`;
-                    seatEl.textContent = i + 1;
+                    seatEl.title = isOccupied ? `ที่นั่ง ${i + 1}: ${guestName}${isRep ? ' (ตัวแทนลงชื่อ)' : ''}` : `ที่นั่ง ${i + 1}: ว่าง`;
+                    seatEl.innerHTML = isRep ? `<span class="leading-none">${i + 1}</span><span class="absolute -top-2 -right-2 text-[10px] drop-shadow">⭐</span>` : `${i + 1}`;
 
                     if (isOccupied) {
                         const tag = document.createElement('div');
-                        tag.className = `absolute top-7 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded text-[9px] whitespace-nowrap shadow pointer-events-none ${isHighlighted ? 'bg-emerald-600 text-white font-bold' : 'bg-zinc-900/90 text-amber-200 border border-zinc-700'}`;
-                        tag.textContent = guestName.length > 10 ? guestName.slice(0, 9) + '…' : guestName;
+                        const tagStyle = isHighlighted
+                            ? 'bg-emerald-600 text-white font-bold'
+                            : isRep
+                                ? 'bg-rose-600 text-white font-bold border border-amber-300'
+                                : 'bg-zinc-900/90 text-amber-200 border border-zinc-700';
+                        tag.className = `absolute top-7 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded text-[9px] whitespace-nowrap shadow pointer-events-none ${tagStyle}`;
+                        const shortName = guestName.length > 10 ? guestName.slice(0, 9) + '…' : guestName;
+                        tag.textContent = isRep ? `⭐ ${shortName}` : shortName;
                         seatEl.appendChild(tag);
                     }
 
@@ -1276,7 +1289,8 @@
                     }
                     table.guests.forEach((guest, idx) => {
                         if (guest && guest.toLowerCase().includes(searchQuery)) {
-                            matches.push({ type: 'guest', table, guest, seatIndex: idx });
+                            const isRep = Array.isArray(table.representatives) && table.representatives.includes(idx);
+                            matches.push({ type: 'guest', table, guest, seatIndex: idx, isRep });
                         }
                     });
                 });
@@ -1297,7 +1311,8 @@
                     const card = document.createElement('div');
                     card.className = 'p-3 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-amber-500/60 cursor-pointer transition flex items-center justify-between';
                     if (m.type === 'guest') {
-                        card.innerHTML = `<div><div class="font-bold text-sm text-zinc-100">${m.guest}</div><div class="text-xs text-amber-400 mt-0.5"><i class="fa-solid fa-chair mr-1"></i>${m.table.name} • เก้าอี้หมายเลข <b>${m.seatIndex + 1}</b></div></div><span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 text-[11px] font-medium">ดูตำแหน่ง</span>`;
+                        const repBadge = m.isRep ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px]">⭐ ตัวแทนลงชื่อ</span>` : '';
+                        card.innerHTML = `<div><div class="font-bold text-sm text-zinc-100 flex items-center flex-wrap">${m.guest}${repBadge}</div><div class="text-xs text-amber-400 mt-0.5"><i class="fa-solid fa-chair mr-1"></i>${m.table.name} • เก้าอี้หมายเลข <b>${m.seatIndex + 1}</b></div></div><span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 text-[11px] font-medium shrink-0">ดูตำแหน่ง</span>`;
                         card.onclick = () => focusOnTable(m.table.id, m.seatIndex);
                     } else {
                         card.innerHTML = `<div><div class="font-bold text-sm text-amber-400">${m.table.name}</div><div class="text-xs text-zinc-400">${m.table.zone || 'โต๊ะจัดเลี้ยง'}</div></div><span class="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300 text-[11px]">ไปที่โต๊ะ</span>`;
@@ -1345,7 +1360,7 @@
 
             const listTitle = document.createElement('div');
             listTitle.className = 'text-xs font-semibold text-zinc-300 flex items-center justify-between pt-1';
-            listTitle.innerHTML = `<span>รายชื่อที่นั่ง (${table.seatsCount} เก้าอี้)</span><span class="text-[11px] text-zinc-500">${isAdmin ? 'พิมพ์ชื่อเพื่อบันทึกอัตโนมัติ' : 'ตำแหน่งเก้าอี้รอบโต๊ะ'}</span>`;
+            listTitle.innerHTML = `<span>รายชื่อที่นั่ง (${table.seatsCount} เก้าอี้)</span><span class="text-[11px] text-zinc-500">${isAdmin ? 'กด ⭐ เพื่อตั้งตัวแทนลงชื่อ' : '⭐ = ตัวแทนลงชื่อ'}</span>`;
             container.appendChild(listTitle);
 
             const seatsList = document.createElement('div');
@@ -1353,18 +1368,23 @@
 
             for (let i = 0; i < table.seatsCount; i++) {
                 const guestName = table.guests[i] || '';
+                const isRep = Array.isArray(table.representatives) && table.representatives.includes(i);
                 const row = document.createElement('div');
-                row.className = 'flex items-center gap-2 bg-zinc-950/90 p-2 rounded-xl border border-zinc-800';
+                row.className = `flex items-center gap-2 p-2 rounded-xl border ${isRep ? 'bg-rose-950/35 border-rose-500/60' : 'bg-zinc-950/90 border-zinc-800'}`;
 
                 if (isAdmin) {
                     row.innerHTML = `
-                        <span class="w-6 h-6 rounded-full ${guestName.trim() ? 'bg-amber-400 text-zinc-950 font-bold' : 'bg-zinc-800 text-zinc-400'} text-xs flex items-center justify-center shrink-0">${i + 1}</span>
-                        <input type="text" value="${guestName.replace(/"/g, '&quot;')}" onchange="updateGuestName('${table.id}', ${i}, this.value)" placeholder="ว่าง - พิมพ์ชื่อแขก..." class="flex-1 bg-zinc-900 text-zinc-100 text-xs rounded-lg px-2.5 py-1.5 border border-zinc-700 focus:border-amber-500 focus:outline-none">
+                        <span class="w-6 h-6 rounded-full ${isRep ? 'bg-rose-500 text-white font-bold' : guestName.trim() ? 'bg-amber-400 text-zinc-950 font-bold' : 'bg-zinc-800 text-zinc-400'} text-xs flex items-center justify-center shrink-0">${i + 1}</span>
+                        <input type="text" value="${guestName.replace(/"/g, '&quot;')}" onchange="updateGuestName('${table.id}', ${i}, this.value)" placeholder="ว่าง - พิมพ์ชื่อแขก..." class="flex-1 bg-zinc-900 text-zinc-100 text-xs rounded-lg px-2.5 py-1.5 border border-zinc-700 focus:border-amber-500 focus:outline-none min-w-0">
+                        <button onclick="toggleRepresentative('${table.id}', ${i})" class="px-2 py-1.5 rounded-lg text-xs border transition shrink-0 ${isRep ? 'bg-rose-500 text-white border-rose-400 font-semibold shadow' : 'bg-zinc-900 text-zinc-400 border-zinc-700 hover:text-amber-300'}" title="${isRep ? 'ยกเลิกตัวแทนลงชื่อ' : 'ตั้งเป็นตัวแทนลงชื่อ'}">
+                            <i class="fa-solid fa-star"></i>
+                        </button>
                     `;
                 } else {
                     row.innerHTML = `
-                        <span class="w-6 h-6 rounded-full ${guestName.trim() ? 'bg-amber-400 text-zinc-950 font-bold' : 'bg-zinc-800 text-zinc-400'} text-xs flex items-center justify-center shrink-0">${i + 1}</span>
+                        <span class="w-6 h-6 rounded-full ${isRep ? 'bg-rose-500 text-white font-bold' : guestName.trim() ? 'bg-amber-400 text-zinc-950 font-bold' : 'bg-zinc-800 text-zinc-400'} text-xs flex items-center justify-center shrink-0">${i + 1}</span>
                         <span class="flex-1 text-xs ${guestName.trim() ? 'text-zinc-100 font-medium' : 'text-zinc-500 italic'}">${guestName.trim() || 'ที่นั่งว่าง'}</span>
+                        ${isRep ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/50 text-[10px] font-semibold shrink-0">⭐ ตัวแทนลงชื่อ</span>' : ''}
                     `;
                 }
                 seatsList.appendChild(row);
@@ -1372,23 +1392,20 @@
             container.appendChild(seatsList);
         }
 
-        function focusOnTable(tableId, seatIndex) {
+        function toggleRepresentative(tableId, seatIdx) {
+            if (!isAdmin) return;
             const table = planData.tables.find(t => t.id === tableId);
             if (!table) return;
-
-            selectedTableId = tableId;
-            highlightedSeat = seatIndex !== null ? { tableId, seatIndex } : null;
-            searchQuery = '';
-            document.getElementById('guest-search-input').value = '';
-            document.getElementById('clear-search-btn').classList.add('hidden');
-
-            const vp = document.getElementById('canvas-viewport');
-            viewState.scale = Math.max(viewState.scale, 0.9);
-            viewState.panX = (vp.clientWidth / 2) - (table.x * viewState.scale);
-            viewState.panY = (vp.clientHeight * 0.35) - (table.y * viewState.scale);
-
-            openInspectorDrawer();
-            applyTransform();
+            if (!Array.isArray(table.representatives)) table.representatives = [];
+            const pos = table.representatives.indexOf(seatIdx);
+            if (pos > -1) {
+                table.representatives.splice(pos, 1);
+                showToast(`ยกเลิกตัวแทนลงชื่อที่นั่ง ${seatIdx + 1}`);
+            } else {
+                table.representatives.push(seatIdx);
+                showToast(`ตั้งที่นั่ง ${seatIdx + 1} เป็นตัวแทนลงชื่อ ⭐`);
+            }
+            saveData();
             renderTables();
             renderSidebar();
         }
@@ -1449,6 +1466,9 @@
                         for (let i = 0; i < Math.min(t.guests.length, seatsCount); i++) newGuests[i] = t.guests[i];
                         t.guests = newGuests;
                         t.seatsCount = seatsCount;
+                        if (Array.isArray(t.representatives)) {
+                            t.representatives = t.representatives.filter(idx => idx < seatsCount);
+                        }
                     }
                 }
                 showToast('อัปเดตข้อมูลโต๊ะเรียบร้อย');
@@ -1462,6 +1482,7 @@
                     x: centerX + Math.round(Math.random() * 120 - 60),
                     y: centerY + Math.round(Math.random() * 120 - 60),
                     seatsCount,
+                    representatives: [],
                     guests: new Array(seatsCount).fill('')
                 };
                 planData.tables.push(newTable);
@@ -2054,18 +2075,19 @@
                     const sx = t.x + 80 * Math.cos(angle);
                     const sy = t.y + 80 * Math.sin(angle);
                     const g = t.guests[i] ? t.guests[i].trim() : '';
+                    const isRep = Array.isArray(t.representatives) && t.representatives.includes(i);
 
                     ctx.beginPath();
                     ctx.arc(sx, sy, 14, 0, Math.PI * 2);
-                    ctx.fillStyle = g ? '#fbbf24' : '#ffffff';
+                    ctx.fillStyle = isRep ? '#f43f5e' : g ? '#fbbf24' : '#ffffff';
                     ctx.fill();
                     ctx.lineWidth = 2;
-                    ctx.strokeStyle = '#52525b';
+                    ctx.strokeStyle = isRep ? '#fde047' : '#52525b';
                     ctx.stroke();
 
-                    ctx.fillStyle = '#09090b';
+                    ctx.fillStyle = isRep ? '#ffffff' : '#09090b';
                     ctx.font = 'bold 11px sans-serif';
-                    ctx.fillText(i + 1, sx, sy + 4);
+                    ctx.fillText(isRep ? `★${i + 1}` : (i + 1), sx, sy + 4);
                 }
             });
             ctx.restore();
